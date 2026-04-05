@@ -110,7 +110,8 @@ function decodeGoogleUrl(rawUrl: string): string {
 function extractGoogleJobs(html: string): GoogleJob[] {
   const jobs: GoogleJob[] = [];
   const seen = new Set<string>();
-  const resultPattern = /<a[^>]+href="\/url\?q=([^"&]+)[^\"]*"[^>]*>([\s\S]*?)<\/a>/g;
+  const resultPattern =
+    /<a[^>]+href="\/url\?q=([^"&]+)[^\"]*"[^>]*>([\s\S]*?)<\/a>/g;
   let match: RegExpExecArray | null;
 
   while ((match = resultPattern.exec(html)) !== null && jobs.length < 10) {
@@ -135,7 +136,7 @@ function extractGoogleJobs(html: string): GoogleJob[] {
 }
 
 function extractFreshersworldJobs(html: string): FreshersworldJob[] {
-  const text = stripHtml(html).replace(/\s+/g, ' ');
+  const text = stripHtml(html).replace(/\s+/g, " ");
   const jobs: FreshersworldJob[] = [];
   const seen = new Set<string>();
   const patterns = [
@@ -147,9 +148,9 @@ function extractFreshersworldJobs(html: string): FreshersworldJob[] {
     let match: RegExpExecArray | null;
 
     while ((match = pattern.exec(text)) !== null && jobs.length < 20) {
-      const title = match[1].replace(/\s+/g, ' ').trim();
-      const company = match[2].replace(/\s+/g, ' ').trim();
-      const location = match[3].replace(/\s+/g, ' ').trim();
+      const title = match[1].replace(/\s+/g, " ").trim();
+      const company = match[2].replace(/\s+/g, " ").trim();
+      const location = match[3].replace(/\s+/g, " ").trim();
       const key = `${title}|${company}|${location}`.toLowerCase();
 
       if (!title || seen.has(key) || title.length > 120) {
@@ -183,13 +184,19 @@ function getRelevanceScore(job: Job, preferredLocation?: string): number {
 
   const target = preferredLocation.trim().toLowerCase();
   const location = job.location.toLowerCase();
-  const haystack = `${job.title} ${job.company} ${job.description}`.toLowerCase();
+  const haystack =
+    `${job.title} ${job.company} ${job.description}`.toLowerCase();
 
   let score = 0;
 
   if (location.includes(target)) score += 100;
   if (haystack.includes(target)) score += 40;
-  if (target === 'india' && (location.includes('remote') || location.includes('worldwide') || location.includes('anywhere'))) {
+  if (
+    target === "india" &&
+    (location.includes("remote") ||
+      location.includes("worldwide") ||
+      location.includes("anywhere"))
+  ) {
     score += 15;
   }
 
@@ -319,18 +326,21 @@ async function fetchArbeitNow(): Promise<Job[]> {
   });
 }
 
-async function fetchFreshersworld(search: string, location?: string): Promise<Job[]> {
-  const locationText = location?.trim() || 'India';
+async function fetchFreshersworld(
+  search: string,
+  location?: string,
+): Promise<Job[]> {
+  const locationText = location?.trim() || "India";
   const query = encodeURIComponent(`${search} ${locationText}`.trim());
   const url = `https://www.freshersworld.com/jobs?query=${query}&loc=${encodeURIComponent(locationText)}`;
 
   const response = await fetch(url, {
-    method: 'GET',
+    method: "GET",
     headers: {
-      Accept: 'text/html',
-      'User-Agent': 'Mozilla/5.0',
+      Accept: "text/html",
+      "User-Agent": "Mozilla/5.0",
     },
-    cache: 'no-store',
+    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -346,14 +356,17 @@ async function fetchFreshersworld(search: string, location?: string): Promise<Jo
     company: job.company,
     sourceUrl: job.url || url,
     location: locationText,
-    type: 'Full-time',
+    type: "Full-time",
     description: `${job.title} at ${job.company} in ${job.location}`,
     requirements: [search, locationText].filter(Boolean),
-    postedAt: new Date().toISOString().split('T')[0],
+    postedAt: new Date().toISOString().split("T")[0],
   }));
 }
 
-async function fetchIndiaWeb(search: string, location?: string): Promise<Job[]> {
+async function fetchIndiaWeb(
+  search: string,
+  location?: string,
+): Promise<Job[]> {
   const locationText = location?.trim() || "India";
   const query = encodeURIComponent(
     `site:naukri.com OR site:internshala.com OR site:linkedin.com/jobs ${search} jobs in ${locationText}`,
@@ -392,7 +405,7 @@ export async function scrapeJobs(
   search: string,
   location?: string,
 ): Promise<Job[]> {
-  const preferredLocation = location?.trim() || 'India';
+  const preferredLocation = location?.trim() || "India";
   const searchQuery = location?.trim()
     ? `${search} ${location.trim()}`
     : search;
@@ -403,7 +416,7 @@ export async function scrapeJobs(
     fetchArbeitNow(),
   ];
 
-  if (preferredLocation.toLowerCase() === 'india') {
+  if (preferredLocation.toLowerCase() === "india") {
     sourceTasks.push(fetchFreshersworld(search, preferredLocation));
   } else {
     sourceTasks.push(fetchIndiaWeb(search, preferredLocation));
@@ -436,6 +449,10 @@ export async function scrapeJobs(
   }
 
   return Array.from(deduped.values())
-    .sort((a, b) => getRelevanceScore(b, preferredLocation) - getRelevanceScore(a, preferredLocation))
+    .sort(
+      (a, b) =>
+        getRelevanceScore(b, preferredLocation) -
+        getRelevanceScore(a, preferredLocation),
+    )
     .slice(0, 60);
 }
