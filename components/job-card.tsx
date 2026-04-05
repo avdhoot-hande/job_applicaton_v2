@@ -106,7 +106,7 @@ export function JobCard({ job }: { job: Job }) {
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <CardTitle className="text-lg leading-tight line-clamp-2 break-words">{job.title}</CardTitle>
+            <CardTitle className="text-lg leading-tight line-clamp-2 wrap-break-word">{job.title}</CardTitle>
             <CardDescription className="mt-1 flex items-center gap-1">
               <BuildingIcon className="h-3 w-3 shrink-0" />
               <span className="truncate">{job.company}</span>
