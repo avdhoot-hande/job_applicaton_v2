@@ -21,6 +21,7 @@ import {
   CalendarIcon,
   FileTextIcon,
   UploadIcon,
+  EyeIcon,
   CheckCircleIcon,
   AlertCircleIcon,
 } from 'lucide-react'
@@ -33,6 +34,7 @@ export function ProfileForm({ user }: { user: User }) {
   const [birthDate, setBirthDate] = useState(user.birthDate || '')
   const [isUpdating, setIsUpdating] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isOpeningResume, setIsOpeningResume] = useState(false)
   const [message, setMessage] = useState<{
     type: 'success' | 'error'
     text: string
@@ -133,6 +135,26 @@ export function ProfileForm({ user }: { user: User }) {
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
+    }
+  }
+
+  const handleViewResume = async () => {
+    setMessage(null)
+    setIsOpeningResume(true)
+
+    try {
+      const response = await fetch('/api/resume')
+      const data = await response.json()
+
+      if (!data.success || !data.url) {
+        throw new Error(data.error || 'Failed to get resume link')
+      }
+
+      window.open(data.url, '_blank', 'noopener,noreferrer')
+    } catch {
+      setMessage({ type: 'error', text: 'Failed to open resume. Please try again.' })
+    } finally {
+      setIsOpeningResume(false)
     }
   }
 
@@ -258,7 +280,27 @@ export function ProfileForm({ user }: { user: User }) {
               </div>
             )}
 
-            <div>
+            <div className="flex flex-wrap gap-2">
+              {user.resumeUrl && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleViewResume}
+                  disabled={isOpeningResume}
+                >
+                  {isOpeningResume ? (
+                    <>
+                      <Spinner className="mr-2" />
+                      Opening...
+                    </>
+                  ) : (
+                    <>
+                      <EyeIcon className="mr-2 h-4 w-4" />
+                      View Resume
+                    </>
+                  )}
+                </Button>
+              )}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -268,6 +310,7 @@ export function ProfileForm({ user }: { user: User }) {
                 id="resume-upload"
               />
               <Button
+                type="button"
                 variant={user.resumeUrl ? 'outline' : 'default'}
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}

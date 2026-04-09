@@ -34,6 +34,22 @@ export async function getDownloadUrl(key: string) {
   return url;
 }
 
+export async function getResumeTextForAnalysis(key: string) {
+  const command = new GetObjectCommand({
+    Bucket: s3Config.bucketName,
+    Key: key,
+  });
+
+  const response = await s3Client.send(command);
+
+  if (!response.Body) {
+    return "";
+  }
+
+  const bytes = await response.Body.transformToByteArray();
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
 export async function uploadResume(
   userId: string,
   fileName: string,

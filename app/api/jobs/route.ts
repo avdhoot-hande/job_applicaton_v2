@@ -12,7 +12,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    let jobs = await scrapeJobs(search.trim(), location.trim() || "India");
+    let jobs = await scrapeJobs(search.trim(), location.trim() || "India", {
+      numPages: 1,
+      maxResults: 40,
+    });
 
     if (type !== "all") {
       jobs = jobs.filter((job) => job.type === type);

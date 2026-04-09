@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Card,
   CardContent,
@@ -12,17 +11,6 @@ import {
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import {
   MapPinIcon,
@@ -33,9 +21,6 @@ import {
 import type { Job } from '@/lib/types'
 
 export function JobCard({ job }: { job: Job }) {
-  const router = useRouter()
-  const [isOpen, setIsOpen] = useState(false)
-  const [coverLetter, setCoverLetter] = useState('')
   const [isApplying, setIsApplying] = useState(false)
   const [applied, setApplied] = useState(false)
 
@@ -48,7 +33,6 @@ export function JobCard({ job }: { job: Job }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           jobId: job.id,
-          coverLetter,
           jobTitle: job.title,
           company: job.company,
           jobUrl: job.sourceUrl,
@@ -59,16 +43,12 @@ export function JobCard({ job }: { job: Job }) {
 
       if (data.success) {
         setApplied(true)
-        setIsOpen(false)
-        setCoverLetter('')
 
         const targetUrl = data.application?.jobUrl || job.sourceUrl
         if (targetUrl) {
-          window.location.href = targetUrl
+          window.location.assign(targetUrl)
           return
         }
-
-        router.refresh()
       }
     } catch (error) {
       console.error('Apply error:', error)
@@ -102,11 +82,13 @@ export function JobCard({ job }: { job: Job }) {
   }
 
   return (
-    <Card className="flex flex-col">
+    <Card className="flex flex-col overflow-hidden">
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <CardTitle className="text-lg leading-tight line-clamp-2 wrap-break-word">{job.title}</CardTitle>
+            <CardTitle className="line-clamp-2 max-w-full break-words text-lg leading-tight">
+              {job.title}
+            </CardTitle>
             <CardDescription className="mt-1 flex items-center gap-1">
               <BuildingIcon className="h-3 w-3 shrink-0" />
               <span className="truncate">{job.company}</span>
@@ -138,59 +120,18 @@ export function JobCard({ job }: { job: Job }) {
       </CardContent>
 
       <CardFooter>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild>
-            <Button className="w-full" disabled={applied}>
-              {applied ? 'Applied' : 'Apply Now'}
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Apply for {job.title}</DialogTitle>
-              <DialogDescription>
-                at {job.company} - {job.location}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="flex flex-col gap-4 py-4">
-              <div>
-                <h4 className="mb-2 font-medium">Requirements</h4>
-                <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                  {job.requirements.map((req, idx) => (
-                    <li key={idx}>{req}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="coverLetter">Cover Letter (Optional)</Label>
-                <Textarea
-                  id="coverLetter"
-                  placeholder="Tell the employer why you are a great fit for this role..."
-                  rows={5}
-                  value={coverLetter}
-                  onChange={(e) => setCoverLetter(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={handleApply} disabled={isApplying}>
-                {isApplying ? (
-                  <>
-                    <Spinner className="mr-2" />
-                    Applying...
-                  </>
-                ) : (
-                  'Submit Application'
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button className="w-full" disabled={applied || isApplying} onClick={handleApply}>
+          {isApplying ? (
+            <>
+              <Spinner className="mr-2" />
+              Applying...
+            </>
+          ) : applied ? (
+            'Applied'
+          ) : (
+            'Apply Now'
+          )}
+        </Button>
       </CardFooter>
     </Card>
   )
