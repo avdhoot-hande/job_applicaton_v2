@@ -79,10 +79,12 @@ export async function POST(request: NextRequest) {
     };
 
     await setSession(session);
+    console.log("[v0] Session set successfully for user:", userId);
 
     return NextResponse.json({
       success: true,
       user: dbUser,
+      timestamp: new Date().toISOString(),
     });
   } catch (error) {
     console.error("Login error:", error);
